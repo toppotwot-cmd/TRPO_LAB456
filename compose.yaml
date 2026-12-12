@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: brilliant
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-brilliant_local_2520}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL","PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U postgres -d brilliant -c 'SELECT 1 FROM brilliant.receipts' || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-brilliant_local_2520}@db/brilliant
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  pgdata:
