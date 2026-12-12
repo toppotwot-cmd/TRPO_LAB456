@@ -1,0 +1,3600 @@
+openapi: 3.1.0
+info:
+  title: Brilliant • ИСИТ 2520
+  version: 1.0.0
+paths:
+  /api/v1/auth/register:
+    post:
+      summary: Регистрация
+      description: 'вводит Email, Пароль и ФИО; при успешной регистрации показывается
+        необходимость подтверждения email. Доступ: GUEST'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      responses:
+        '201':
+          description: '— Учётная запись создана, email ещё не подтверждён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      accountId:
+                        type: string
+                        description: Идентификатор новой учётной записи
+                        format: uuid
+                      email:
+                        type: string
+                        description: Нормализованный email
+                    required:
+                    - accountId
+                    - email
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Пустое тело, неверный email или слабый пароль.
+            VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'ALREADY_AUTHENTICATED В заголовке ID уже вошедшей учётки. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'EMAIL_ALREADY_EXISTS Такой email уже зарегистрирован. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - auth
+      x-roles:
+      - GUEST
+      x-number: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Email, до 320 символов, сохраняется в нижнем регистре
+                  maxLength: 320
+                  pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+                password:
+                  type: string
+                  description: От 8 до 128 символов, минимум одна буква и одна цифра
+                  minLength: 8
+                  maxLength: 128
+                  pattern: ^(?=.*[a-zA-Zа-яА-ЯёЁ])(?=.*[0-9])
+                fullName:
+                  type: string
+                  description: ФИО, от 1 до 200 символов
+                  minLength: 1
+                  maxLength: 200
+                  pattern: \S
+              required:
+              - email
+              - password
+              - fullName
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/auth/confirm-email:
+    post:
+      summary: Подтверждение email-а
+      description: 'вводит email, успешный статус (можно авторизоваться) или ошибка.
+        Доступ: GUEST'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      responses:
+        '200':
+          description: '— Email подтверждён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      emailConfirmed:
+                        type: boolean
+                        description: true после нахождения учётки
+                    required:
+                    - emailConfirmed
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Email пустой или неверного формата. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'ALREADY_AUTHENTICATED В заголовке ID уже вошедшей учётки. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'ACCOUNT_NOT_FOUND Учётной записи с таким email нет. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'EMAIL_ALREADY_CONFIRMED Email уже был подтверждён. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - auth
+      x-roles:
+      - GUEST
+      x-number: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Тот же email, что при регистрации
+                  maxLength: 320
+                  pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+              required:
+              - email
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/auth/login:
+    post:
+      summary: Авторизация
+      description: 'вводит Email и Пароль, авторизуется (если email не подтверждён
+        или учётная запись заблокирована, то не авторизуется) или получает ошибку.
+        Доступ: GUEST'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      responses:
+        '200':
+          description: '— Флаг входа включён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор учётки
+                        format: uuid
+                      email:
+                        type: string
+                        description: Email
+                      fullName:
+                        type: string
+                        description: ФИО
+                      role:
+                        type: string
+                        description: USER, OPERATOR или ADMIN
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Нет email или пароля. VALIDATION_ERROR Ошибка
+            параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'INVALID_CREDENTIALS Пара email и пароль не подошла. UNAUTHORIZED
+            Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'EMAIL_NOT_CONFIRMED Email ещё не подтверждён. ACCOUNT_BLOCKED
+            Учётная запись заблокирована. ALREADY_AUTHENTICATED Заголовок уже содержит
+            вошедшую учётку. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - auth
+      x-roles:
+      - GUEST
+      x-number: 3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Email
+                  maxLength: 320
+                  pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+                password:
+                  type: string
+                  description: Пароль
+              required:
+              - email
+              - password
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/auth/password-reset:
+    post:
+      summary: Восстановление пароля
+      description: 'вводит email и новый пароль, успешный статус (если email подтверждён
+        и учётная запись существует) или ошибка. Доступ: GUEST'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      responses:
+        '200':
+          description: '— Пароль заменён, флаг входа снят. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      passwordChanged:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - passwordChanged
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Слабый новый пароль или пустые поля. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'EMAIL_NOT_CONFIRMED Email учётки не подтверждён. ALREADY_AUTHENTICATED
+            Заголовок уже содержит вошедшую учётку. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'ACCOUNT_NOT_FOUND Учётной записи нет. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - auth
+      x-roles:
+      - GUEST
+      x-number: 4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Email существующей учётки
+                  maxLength: 320
+                  pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+                newPassword:
+                  type: string
+                  description: Те же правила, что у пароля при регистрации
+                  minLength: 8
+                  maxLength: 128
+                  pattern: ^(?=.*[a-zA-Zа-яА-ЯёЁ])(?=.*[0-9])
+              required:
+              - email
+              - newPassword
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/account:
+    get:
+      summary: Получение информации о своей учётной записи
+      description: 'если не авторизован, то ошибка. Доступ: USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '200':
+          description: '— Профиль возвращён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор
+                        format: uuid
+                      email:
+                        type: string
+                        description: Email
+                      fullName:
+                        type: string
+                        description: ФИО
+                      role:
+                        type: string
+                        description: USER, OPERATOR или ADMIN
+                      emailConfirmed:
+                        type: boolean
+                        description: Признак подтверждения
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+                    - emailConfirmed
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: 'VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - account
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 5
+  /api/v1/auth/logout:
+    post:
+      summary: Выход из учётной записи
+      description: 'если не авторизован, то ошибка. Доступ: USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '200':
+          description: '— Флаг входа снят. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      loggedOut:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - loggedOut
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или флаг уже снят.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: 'VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - auth
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 6
+  /api/v1/product-statuses:
+    get:
+      summary: Статусы изделий
+      description: 'если нет статусов, то пустой массив. Доступ: GUEST, USER, OPERATOR,
+        ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      responses:
+        '200':
+          description: '— Список возвращён (возможно, пустой). '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Машинный код
+                        title:
+                          type: string
+                          description: Подпись для интерфейса
+                      required:
+                      - code
+                      - title
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '401':
+          description: 'UNAUTHORIZED Заголовок X-User-Id передан, но учётки нет или
+            вход не выполнен. UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: 'VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - product-statuses
+      x-roles:
+      - GUEST
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 7
+  /api/v1/order-statuses:
+    get:
+      summary: Статусы заказов
+      description: 'если нет статусов, то пустой массив. Доступ: USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '200':
+          description: '— Список возвращён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Машинный код
+                        title:
+                          type: string
+                          description: Подпись
+                      required:
+                      - code
+                      - title
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: 'VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - order-statuses
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 8
+  /api/v1/categories:
+    get:
+      summary: Список категорий
+      description: 'справочник категорий изделий (категория не является сущностью);
+        если нет категорий, то пустой массив. Доступ: GUEST, USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      responses:
+        '200':
+          description: '— Список возвращён (возможно, пустой). '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Машинный код категории
+                        title:
+                          type: string
+                          description: Название
+                      required:
+                      - code
+                      - title
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '401':
+          description: 'UNAUTHORIZED Заголовок X-User-Id передан, но учётки нет или
+            вход не выполнен. UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: 'VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - categories
+      x-roles:
+      - GUEST
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 9
+  /api/v1/products:
+    get:
+      summary: Список изделий
+      description: 'с ценой, заданной на изделии, возможна фильтрация по категории,
+        пробе, цене и наличию; если нет изделий, то пустой массив. Доступ: GUEST,
+        USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      - name: category
+        schema:
+          type: string
+          description: Код категории из справочника
+          enum: &id001
+          - RING
+          - EARRINGS
+          - CHAIN
+          - PENDANT
+          - BRACELET
+          - BROOCH
+        description: Код категории из справочника
+        in: query
+      - name: fineness
+        schema:
+          type: integer
+          description: 'Проба: 375, 500, 585, 750, 875, 916, 925, 958, 999'
+          enum:
+          - 375
+          - 500
+          - 585
+          - 750
+          - 875
+          - 916
+          - 925
+          - 958
+          - 999
+        description: 'Проба: 375, 500, 585, 750, 875, 916, 925, 958, 999'
+        in: query
+      - name: priceMin
+        schema:
+          type: number
+          description: Не меньше 0
+          minimum: 0
+        description: Не меньше 0
+        in: query
+      - name: priceMax
+        schema:
+          type: number
+          description: Не меньше priceMin
+          minimum: 0
+        description: Не меньше priceMin
+        in: query
+      - name: status
+        schema:
+          type: string
+          description: Код статуса изделия (фильтр по наличию)
+          enum: &id002
+          - IN_STOCK
+          - ON_ORDER
+          - OUT_OF_STOCK
+          - DISCONTINUED
+        description: Код статуса изделия (фильтр по наличию)
+        in: query
+      responses:
+        '200':
+          description: '— Список возвращён (возможно, пустой). '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор изделия
+                          format: uuid
+                        article:
+                          type: string
+                          description: Артикул, формат BR-RNG-0001
+                        name:
+                          type: string
+                          description: Название
+                        category:
+                          type: string
+                          description: Код категории (RING, EARRINGS, …)
+                        fineness:
+                          type: integer
+                          description: Проба металла
+                        weightG:
+                          type: number
+                          description: Вес в граммах, 2 знака после запятой
+                        insertStone:
+                          type:
+                          - string
+                          - 'null'
+                          description: Вставка (камень); null — без вставки
+                        price:
+                          type: number
+                          description: Цена за 1 шт., BYN, 2 знака после запятой
+                        stockQuantity:
+                          type: integer
+                          description: Остаток на складе, шт.
+                        status:
+                          type: string
+                          description: IN_STOCK, ON_ORDER, OUT_OF_STOCK или DISCONTINUED
+                        createdAt:
+                          type: string
+                          description: Дата добавления записи
+                          format: date-time
+                        updatedAt:
+                          type: string
+                          description: Дата последнего изменения
+                          format: date-time
+                      required:
+                      - id
+                      - article
+                      - name
+                      - category
+                      - fineness
+                      - weightG
+                      - insertStone
+                      - price
+                      - stockQuantity
+                      - status
+                      - createdAt
+                      - updatedAt
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Неизвестная категория или статус, недопустимая
+            проба, priceMin > priceMax. VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Заголовок X-User-Id передан, но учётки нет или
+            вход не выполнен. UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - products
+      x-roles:
+      - GUEST
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 10
+    post:
+      summary: Создание изделия
+      description: 'указывает в том числе цену и начальный остаток; успешно или ошибка.
+        Доступ: ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '201':
+          description: '— Изделие создано. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор изделия
+                        format: uuid
+                      article:
+                        type: string
+                        description: Артикул, формат BR-RNG-0001
+                      name:
+                        type: string
+                        description: Название
+                      category:
+                        type: string
+                        description: Код категории (RING, EARRINGS, …)
+                      fineness:
+                        type: integer
+                        description: Проба металла
+                      weightG:
+                        type: number
+                        description: Вес в граммах, 2 знака после запятой
+                      insertStone:
+                        type:
+                        - string
+                        - 'null'
+                        description: Вставка (камень); null — без вставки
+                      price:
+                        type: number
+                        description: Цена за 1 шт., BYN, 2 знака после запятой
+                      stockQuantity:
+                        type: integer
+                        description: Остаток на складе, шт.
+                      status:
+                        type: string
+                        description: IN_STOCK, ON_ORDER, OUT_OF_STOCK или DISCONTINUED
+                      createdAt:
+                        type: string
+                        description: Дата добавления записи
+                        format: date-time
+                      updatedAt:
+                        type: string
+                        description: Дата последнего изменения
+                        format: date-time
+                    required:
+                    - id
+                    - article
+                    - name
+                    - category
+                    - fineness
+                    - weightG
+                    - insertStone
+                    - price
+                    - stockQuantity
+                    - status
+                    - createdAt
+                    - updatedAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Нарушены ограничения полей. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость, Пользователь и Оператор. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'ARTICLE_ALREADY_EXISTS Изделие с таким артикулом уже есть. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - products
+      x-roles:
+      - ADMIN
+      x-number: 12
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                article:
+                  type: string
+                  description: Уникальный, формат ^[A-Z]{2}-[A-Z]{3}-[0-9]{4}$
+                  pattern: ^[A-Z]{2}-[A-Z]{3}-[0-9]{4}$
+                name:
+                  type: string
+                  description: От 1 до 200 символов
+                  minLength: 1
+                  maxLength: 200
+                  pattern: \S
+                category:
+                  type: string
+                  description: Код из справочника категорий
+                  enum: *id001
+                fineness:
+                  type: integer
+                  description: 375, 500, 585, 750, 875, 916, 925, 958 или 999
+                  enum:
+                  - 375
+                  - 500
+                  - 585
+                  - 750
+                  - 875
+                  - 916
+                  - 925
+                  - 958
+                  - 999
+                weightG:
+                  type: number
+                  description: От 0.01 до 99999.99, 2 знака после запятой
+                  minimum: 0.01
+                  maximum: 99999.99
+                insertStone:
+                  type:
+                  - string
+                  - 'null'
+                  description: От 1 до 100 символов; null — без вставки
+                  minLength: 1
+                  maxLength: 100
+                  pattern: \S
+                price:
+                  type: number
+                  description: От 0.01 до 99999999.99 BYN
+                  minimum: 0.01
+                  maximum: 99999999.99
+                stockQuantity:
+                  type: integer
+                  description: Не меньше 0
+                  minimum: 0
+                  maximum: 2147483647
+                status:
+                  type: string
+                  description: Код статуса; IN_STOCK недопустим при stockQuantity
+                    = 0
+                  enum: *id002
+              required:
+              - article
+              - name
+              - category
+              - fineness
+              - weightG
+              - price
+              - stockQuantity
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/products/{id}:
+    get:
+      summary: Одно изделие
+      description: 'если нет изделия, то пустой объект. Доступ: GUEST, USER, OPERATOR,
+        ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: false
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Изделие или пустой объект. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор изделия
+                          format: uuid
+                        article:
+                          type: string
+                          description: Артикул, формат BR-RNG-0001
+                        name:
+                          type: string
+                          description: Название
+                        category:
+                          type: string
+                          description: Код категории (RING, EARRINGS, …)
+                        fineness:
+                          type: integer
+                          description: Проба металла
+                        weightG:
+                          type: number
+                          description: Вес в граммах, 2 знака после запятой
+                        insertStone:
+                          type:
+                          - string
+                          - 'null'
+                          description: Вставка (камень); null — без вставки
+                        price:
+                          type: number
+                          description: Цена за 1 шт., BYN, 2 знака после запятой
+                        stockQuantity:
+                          type: integer
+                          description: Остаток на складе, шт.
+                        status:
+                          type: string
+                          description: IN_STOCK, ON_ORDER, OUT_OF_STOCK или DISCONTINUED
+                        createdAt:
+                          type: string
+                          description: Дата добавления записи
+                          format: date-time
+                        updatedAt:
+                          type: string
+                          description: Дата последнего изменения
+                          format: date-time
+                      required:
+                      - id
+                      - article
+                      - name
+                      - category
+                      - fineness
+                      - weightG
+                      - insertStone
+                      - price
+                      - stockQuantity
+                      - status
+                      - createdAt
+                      - updatedAt
+                      additionalProperties: false
+                    - type: object
+                      properties: {}
+                      required: []
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR id в пути не является uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Заголовок X-User-Id передан, но учётки нет или
+            вход не выполнен. UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - products
+      x-roles:
+      - GUEST
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 11
+    patch:
+      summary: Редактирование изделия (+ цена, остаток, статус)
+      description: 'можно отправлять на редактирование только необходимые поля; пополнение
+        остатка выполняется здесь; успешно или ошибка. Доступ: ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Изделие изменено. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор изделия
+                        format: uuid
+                      article:
+                        type: string
+                        description: Артикул, формат BR-RNG-0001
+                      name:
+                        type: string
+                        description: Название
+                      category:
+                        type: string
+                        description: Код категории (RING, EARRINGS, …)
+                      fineness:
+                        type: integer
+                        description: Проба металла
+                      weightG:
+                        type: number
+                        description: Вес в граммах, 2 знака после запятой
+                      insertStone:
+                        type:
+                        - string
+                        - 'null'
+                        description: Вставка (камень); null — без вставки
+                      price:
+                        type: number
+                        description: Цена за 1 шт., BYN, 2 знака после запятой
+                      stockQuantity:
+                        type: integer
+                        description: Остаток на складе, шт.
+                      status:
+                        type: string
+                        description: IN_STOCK, ON_ORDER, OUT_OF_STOCK или DISCONTINUED
+                      createdAt:
+                        type: string
+                        description: Дата добавления записи
+                        format: date-time
+                      updatedAt:
+                        type: string
+                        description: Дата последнего изменения
+                        format: date-time
+                    required:
+                    - id
+                    - article
+                    - name
+                    - category
+                    - fineness
+                    - weightG
+                    - insertStone
+                    - price
+                    - stockQuantity
+                    - status
+                    - createdAt
+                    - updatedAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Пустое тело, неверные поля, IN_STOCK при
+            нулевом остатке. VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость, Пользователь и Оператор. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'PRODUCT_NOT_FOUND Изделия с таким id нет. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'ARTICLE_ALREADY_EXISTS Новый артикул занят другим изделием. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - products
+      x-roles:
+      - ADMIN
+      x-number: 13
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                article:
+                  type: string
+                  description: Уникальный, формат ^[A-Z]{2}-[A-Z]{3}-[0-9]{4}$
+                  pattern: ^[A-Z]{2}-[A-Z]{3}-[0-9]{4}$
+                name:
+                  type: string
+                  description: От 1 до 200 символов
+                  minLength: 1
+                  maxLength: 200
+                  pattern: \S
+                category:
+                  type: string
+                  description: Код из справочника категорий
+                  enum: *id001
+                fineness:
+                  type: integer
+                  description: 375, 500, 585, 750, 875, 916, 925, 958 или 999
+                  enum:
+                  - 375
+                  - 500
+                  - 585
+                  - 750
+                  - 875
+                  - 916
+                  - 925
+                  - 958
+                  - 999
+                weightG:
+                  type: number
+                  description: От 0.01 до 99999.99, 2 знака после запятой
+                  minimum: 0.01
+                  maximum: 99999.99
+                insertStone:
+                  type:
+                  - string
+                  - 'null'
+                  description: От 1 до 100 символов; null — без вставки
+                  minLength: 1
+                  maxLength: 100
+                  pattern: \S
+                price:
+                  type: number
+                  description: От 0.01 до 99999999.99 BYN
+                  minimum: 0.01
+                  maximum: 99999999.99
+                stockQuantity:
+                  type: integer
+                  description: Не меньше 0
+                  minimum: 0
+                  maximum: 2147483647
+                status:
+                  type: string
+                  description: Код статуса; IN_STOCK недопустим при stockQuantity
+                    = 0
+                  enum: *id002
+              required: []
+              additionalProperties: false
+              minProperties: 1
+    delete:
+      summary: Удаление изделия
+      description: 'успешно или ошибка (если у изделия есть незавершённые заказы,
+        то ошибка). Доступ: ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Изделие удалено. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - deleted
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR id в пути не является uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость, Пользователь и Оператор. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'PRODUCT_NOT_FOUND Изделия с таким id нет. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'PRODUCT_HAS_ACTIVE_ORDERS По изделию есть незавершённые заказы. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - products
+      x-roles:
+      - ADMIN
+      x-number: 14
+  /api/v1/orders:
+    post:
+      summary: Оформление заказа
+      description: 'выбирает изделие со статусом «в наличии» или «под заказ», указывает
+        количество и размер; ошибка, если остатка недостаточно или учётная запись
+        заблокирована. Доступ: USER'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '201':
+          description: '— Заказ оформлен. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор заказа
+                        format: uuid
+                      userId:
+                        type: string
+                        description: Пользователь, оформивший заказ
+                        format: uuid
+                      productId:
+                        type:
+                        - string
+                        - 'null'
+                        description: Изделие; null, если изделие удалено после завершения
+                          заказа
+                        format: uuid
+                      productName:
+                        type:
+                        - string
+                        - 'null'
+                        description: Текущее название изделия
+                      quantity:
+                        type: integer
+                        description: Количество, шт.
+                      ringSize:
+                        type:
+                        - number
+                        - 'null'
+                        description: Размер кольца
+                      contactPhone:
+                        type:
+                        - string
+                        - 'null'
+                        description: Контактный телефон
+                      comment:
+                        type:
+                        - string
+                        - 'null'
+                        description: Комментарий покупателя
+                      status:
+                        type: string
+                        description: NEW, CONFIRMED, READY, ISSUED или CANCELLED
+                      createdAt:
+                        type: string
+                        description: Дата оформления
+                        format: date-time
+                      updatedAt:
+                        type: string
+                        description: Дата последней смены статуса
+                        format: date-time
+                    required:
+                    - id
+                    - userId
+                    - productId
+                    - productName
+                    - quantity
+                    - ringSize
+                    - contactPhone
+                    - comment
+                    - status
+                    - createdAt
+                    - updatedAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Нарушены ограничения полей, нет размера для
+            кольца. VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Оператор и Администратор.
+            ACCOUNT_BLOCKED Учётная запись заблокирована. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'PRODUCT_NOT_FOUND Изделия нет. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'PRODUCT_NOT_AVAILABLE Статус изделия OUT_OF_STOCK или DISCONTINUED.
+            INSUFFICIENT_STOCK Изделие IN_STOCK, но остаток меньше quantity. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - orders
+      x-roles:
+      - USER
+      x-number: 15
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productId:
+                  type: string
+                  description: Изделие
+                  format: uuid
+                quantity:
+                  type: integer
+                  description: От 1 до 10
+                  minimum: 1
+                  maximum: 10
+                ringSize:
+                  type: number
+                  description: Обязателен для категории RING, от 14.0 до 24.0 с шагом
+                    0.5; для других категорий не передаётся
+                  minimum: 14
+                  maximum: 24
+                  multipleOf: 0.5
+                contactPhone:
+                  type: string
+                  description: Белорусский номер +375XXXXXXXXX (коды 25, 29, 33, 44)
+                  pattern: ^[+]375(25|29|33|44)[0-9]{7}$
+                comment:
+                  type: string
+                  description: До 500 символов
+                  maxLength: 500
+              required:
+              - productId
+              - quantity
+              additionalProperties: false
+              minProperties: 1
+    get:
+      summary: Список заказов
+      description: 'Пользователь видит только свои заказы, Оператор и Администратор
+        – все; если нет заказов, то пустой массив. Доступ: USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: status
+        schema:
+          type: string
+          description: Код статуса заказа
+          enum:
+          - NEW
+          - CONFIRMED
+          - READY
+          - ISSUED
+          - CANCELLED
+        description: Код статуса заказа
+        in: query
+      - name: userId
+        schema:
+          type: string
+          description: Фильтр по покупателю; учитывается только для Оператора и Администратора
+          format: uuid
+        description: Фильтр по покупателю; учитывается только для Оператора и Администратора
+        in: query
+      responses:
+        '200':
+          description: '— Список возвращён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор заказа
+                          format: uuid
+                        userId:
+                          type: string
+                          description: Пользователь, оформивший заказ
+                          format: uuid
+                        productId:
+                          type:
+                          - string
+                          - 'null'
+                          description: Изделие; null, если изделие удалено после завершения
+                            заказа
+                          format: uuid
+                        productName:
+                          type:
+                          - string
+                          - 'null'
+                          description: Текущее название изделия
+                        quantity:
+                          type: integer
+                          description: Количество, шт.
+                        ringSize:
+                          type:
+                          - number
+                          - 'null'
+                          description: Размер кольца
+                        contactPhone:
+                          type:
+                          - string
+                          - 'null'
+                          description: Контактный телефон
+                        comment:
+                          type:
+                          - string
+                          - 'null'
+                          description: Комментарий покупателя
+                        status:
+                          type: string
+                          description: NEW, CONFIRMED, READY, ISSUED или CANCELLED
+                        createdAt:
+                          type: string
+                          description: Дата оформления
+                          format: date-time
+                        updatedAt:
+                          type: string
+                          description: Дата последней смены статуса
+                          format: date-time
+                      required:
+                      - id
+                      - userId
+                      - productId
+                      - productName
+                      - quantity
+                      - ringSize
+                      - contactPhone
+                      - comment
+                      - status
+                      - createdAt
+                      - updatedAt
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Неизвестный статус или userId не uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - orders
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 17
+  /api/v1/orders/{id}/cancel:
+    post:
+      summary: Отмена заказа
+      description: 'Пользователь отменяет только свой заказ в статусе «новый», Оператор
+        и Администратор – любой заказ до выдачи; успешно или ошибка. Доступ: USER,
+        OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Заказ отменён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор заказа
+                        format: uuid
+                      userId:
+                        type: string
+                        description: Пользователь, оформивший заказ
+                        format: uuid
+                      productId:
+                        type:
+                        - string
+                        - 'null'
+                        description: Изделие; null, если изделие удалено после завершения
+                          заказа
+                        format: uuid
+                      productName:
+                        type:
+                        - string
+                        - 'null'
+                        description: Текущее название изделия
+                      quantity:
+                        type: integer
+                        description: Количество, шт.
+                      ringSize:
+                        type:
+                        - number
+                        - 'null'
+                        description: Размер кольца
+                      contactPhone:
+                        type:
+                        - string
+                        - 'null'
+                        description: Контактный телефон
+                      comment:
+                        type:
+                        - string
+                        - 'null'
+                        description: Комментарий покупателя
+                      status:
+                        type: string
+                        description: NEW, CONFIRMED, READY, ISSUED или CANCELLED
+                      createdAt:
+                        type: string
+                        description: Дата оформления
+                        format: date-time
+                      updatedAt:
+                        type: string
+                        description: Дата последней смены статуса
+                        format: date-time
+                    required:
+                    - id
+                    - userId
+                    - productId
+                    - productName
+                    - quantity
+                    - ringSize
+                    - contactPhone
+                    - comment
+                    - status
+                    - createdAt
+                    - updatedAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR id в пути не является uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'ORDER_NOT_FOUND Заказа нет или он чужой (для Пользователя). '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'INVALID_STATUS_TRANSITION Статус не позволяет отмену (для
+            Пользователя — не NEW). '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - orders
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 16
+  /api/v1/orders/{id}:
+    get:
+      summary: Один заказ
+      description: 'Пользователь видит только свой; если нет заказа, то пустой объект.
+        Доступ: USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Заказ или пустой объект. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор заказа
+                          format: uuid
+                        userId:
+                          type: string
+                          description: Пользователь, оформивший заказ
+                          format: uuid
+                        productId:
+                          type:
+                          - string
+                          - 'null'
+                          description: Изделие; null, если изделие удалено после завершения
+                            заказа
+                          format: uuid
+                        productName:
+                          type:
+                          - string
+                          - 'null'
+                          description: Текущее название изделия
+                        quantity:
+                          type: integer
+                          description: Количество, шт.
+                        ringSize:
+                          type:
+                          - number
+                          - 'null'
+                          description: Размер кольца
+                        contactPhone:
+                          type:
+                          - string
+                          - 'null'
+                          description: Контактный телефон
+                        comment:
+                          type:
+                          - string
+                          - 'null'
+                          description: Комментарий покупателя
+                        status:
+                          type: string
+                          description: NEW, CONFIRMED, READY, ISSUED или CANCELLED
+                        createdAt:
+                          type: string
+                          description: Дата оформления
+                          format: date-time
+                        updatedAt:
+                          type: string
+                          description: Дата последней смены статуса
+                          format: date-time
+                      required:
+                      - id
+                      - userId
+                      - productId
+                      - productName
+                      - quantity
+                      - ringSize
+                      - contactPhone
+                      - comment
+                      - status
+                      - createdAt
+                      - updatedAt
+                      additionalProperties: false
+                    - type: object
+                      properties: {}
+                      required: []
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR id в пути не является uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - orders
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 18
+  /api/v1/orders/{id}/status:
+    patch:
+      summary: Изменение статуса заказа
+      description: 'подтверждение и перевод в «готов к выдаче»; выдача оформляется
+        созданием чека, отмена – отдельным методом; успешно или ошибка. Доступ: OPERATOR,
+        ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Статус изменён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор заказа
+                        format: uuid
+                      userId:
+                        type: string
+                        description: Пользователь, оформивший заказ
+                        format: uuid
+                      productId:
+                        type:
+                        - string
+                        - 'null'
+                        description: Изделие; null, если изделие удалено после завершения
+                          заказа
+                        format: uuid
+                      productName:
+                        type:
+                        - string
+                        - 'null'
+                        description: Текущее название изделия
+                      quantity:
+                        type: integer
+                        description: Количество, шт.
+                      ringSize:
+                        type:
+                        - number
+                        - 'null'
+                        description: Размер кольца
+                      contactPhone:
+                        type:
+                        - string
+                        - 'null'
+                        description: Контактный телефон
+                      comment:
+                        type:
+                        - string
+                        - 'null'
+                        description: Комментарий покупателя
+                      status:
+                        type: string
+                        description: NEW, CONFIRMED, READY, ISSUED или CANCELLED
+                      createdAt:
+                        type: string
+                        description: Дата оформления
+                        format: date-time
+                      updatedAt:
+                        type: string
+                        description: Дата последней смены статуса
+                        format: date-time
+                    required:
+                    - id
+                    - userId
+                    - productId
+                    - productName
+                    - quantity
+                    - ringSize
+                    - contactPhone
+                    - comment
+                    - status
+                    - createdAt
+                    - updatedAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR status не CONFIRMED и не READY, id не uuid.
+            VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость и Пользователь. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'ORDER_NOT_FOUND Заказа нет. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'INVALID_STATUS_TRANSITION Переход из текущего статуса недопустим.
+            INSUFFICIENT_STOCK Перевод в READY при остатке меньше quantity. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - orders
+      x-roles:
+      - OPERATOR
+      - ADMIN
+      x-number: 19
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: CONFIRMED или READY
+                  enum:
+                  - CONFIRMED
+                  - READY
+              required:
+              - status
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/receipts:
+    get:
+      summary: Список чеков
+      description: 'Пользователь видит только свои чеки, Оператор и Администратор
+        – все; если нет чеков, то пустой массив. Доступ: USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: userId
+        schema:
+          type: string
+          description: Фильтр по покупателю (только Оператор и Администратор)
+          format: uuid
+        description: Фильтр по покупателю (только Оператор и Администратор)
+        in: query
+      - name: dateFrom
+        schema:
+          type: string
+          description: Дата выдачи с, ГГГГ-ММ-ДД
+          format: date
+        description: Дата выдачи с, ГГГГ-ММ-ДД
+        in: query
+      - name: dateTo
+        schema:
+          type: string
+          description: Дата выдачи по, ГГГГ-ММ-ДД, не раньше dateFrom
+          format: date
+        description: Дата выдачи по, ГГГГ-ММ-ДД, не раньше dateFrom
+        in: query
+      responses:
+        '200':
+          description: '— Список возвращён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор чека
+                          format: uuid
+                        number:
+                          type: string
+                          description: Номер чека, формат BR-ГГГГ-NNNNNN
+                        orderId:
+                          type: string
+                          description: Заказ, по которому выдан товар
+                          format: uuid
+                        userId:
+                          type: string
+                          description: Покупатель
+                          format: uuid
+                        productId:
+                          type:
+                          - string
+                          - 'null'
+                          description: Изделие; null, если изделие позже удалено
+                          format: uuid
+                        productArticle:
+                          type: string
+                          description: Артикул на момент выдачи
+                        productName:
+                          type: string
+                          description: Название на момент выдачи
+                        quantity:
+                          type: integer
+                          description: Количество, шт.
+                        unitPrice:
+                          type: number
+                          description: Цена за 1 шт. на момент выдачи, BYN
+                        totalAmount:
+                          type: number
+                          description: Сумма чека = unitPrice × quantity
+                        issuedBy:
+                          type: string
+                          description: Сотрудник, оформивший выдачу
+                          format: uuid
+                        issuedAt:
+                          type: string
+                          description: Дата и время выдачи
+                          format: date-time
+                      required:
+                      - id
+                      - number
+                      - orderId
+                      - userId
+                      - productId
+                      - productArticle
+                      - productName
+                      - quantity
+                      - unitPrice
+                      - totalAmount
+                      - issuedBy
+                      - issuedAt
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Неверный формат даты или dateFrom > dateTo.
+            VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - receipts
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 20
+    post:
+      summary: Создание чека (выдача заказа)
+      description: 'оформляет получение товара покупателем по заказу «готов к выдаче»:
+        цена берётся с изделия, остаток списывается, заказ получает статус «выдан»;
+        успешно или ошибка. Доступ: OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '201':
+          description: '— Чек оформлен, заказ выдан. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор чека
+                        format: uuid
+                      number:
+                        type: string
+                        description: Номер чека, формат BR-ГГГГ-NNNNNN
+                      orderId:
+                        type: string
+                        description: Заказ, по которому выдан товар
+                        format: uuid
+                      userId:
+                        type: string
+                        description: Покупатель
+                        format: uuid
+                      productId:
+                        type:
+                        - string
+                        - 'null'
+                        description: Изделие; null, если изделие позже удалено
+                        format: uuid
+                      productArticle:
+                        type: string
+                        description: Артикул на момент выдачи
+                      productName:
+                        type: string
+                        description: Название на момент выдачи
+                      quantity:
+                        type: integer
+                        description: Количество, шт.
+                      unitPrice:
+                        type: number
+                        description: Цена за 1 шт. на момент выдачи, BYN
+                      totalAmount:
+                        type: number
+                        description: Сумма чека = unitPrice × quantity
+                      issuedBy:
+                        type: string
+                        description: Сотрудник, оформивший выдачу
+                        format: uuid
+                      issuedAt:
+                        type: string
+                        description: Дата и время выдачи
+                        format: date-time
+                    required:
+                    - id
+                    - number
+                    - orderId
+                    - userId
+                    - productId
+                    - productArticle
+                    - productName
+                    - quantity
+                    - unitPrice
+                    - totalAmount
+                    - issuedBy
+                    - issuedAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Нет orderId или он не uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость и Пользователь. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'ORDER_NOT_FOUND Заказа нет. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'ORDER_NOT_READY Заказ не в статусе READY (в т. ч. уже выдан).
+            INSUFFICIENT_STOCK Остаток изделия меньше quantity. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - receipts
+      x-roles:
+      - OPERATOR
+      - ADMIN
+      x-number: 22
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orderId:
+                  type: string
+                  description: Заказ в статусе READY
+                  format: uuid
+              required:
+              - orderId
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/receipts/{id}:
+    get:
+      summary: Один чек
+      description: 'Пользователь видит только свой; если нет чека, то пустой объект.
+        Доступ: USER, OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Чек или пустой объект. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор чека
+                          format: uuid
+                        number:
+                          type: string
+                          description: Номер чека, формат BR-ГГГГ-NNNNNN
+                        orderId:
+                          type: string
+                          description: Заказ, по которому выдан товар
+                          format: uuid
+                        userId:
+                          type: string
+                          description: Покупатель
+                          format: uuid
+                        productId:
+                          type:
+                          - string
+                          - 'null'
+                          description: Изделие; null, если изделие позже удалено
+                          format: uuid
+                        productArticle:
+                          type: string
+                          description: Артикул на момент выдачи
+                        productName:
+                          type: string
+                          description: Название на момент выдачи
+                        quantity:
+                          type: integer
+                          description: Количество, шт.
+                        unitPrice:
+                          type: number
+                          description: Цена за 1 шт. на момент выдачи, BYN
+                        totalAmount:
+                          type: number
+                          description: Сумма чека = unitPrice × quantity
+                        issuedBy:
+                          type: string
+                          description: Сотрудник, оформивший выдачу
+                          format: uuid
+                        issuedAt:
+                          type: string
+                          description: Дата и время выдачи
+                          format: date-time
+                      required:
+                      - id
+                      - number
+                      - orderId
+                      - userId
+                      - productId
+                      - productArticle
+                      - productName
+                      - quantity
+                      - unitPrice
+                      - totalAmount
+                      - issuedBy
+                      - issuedAt
+                      additionalProperties: false
+                    - type: object
+                      properties: {}
+                      required: []
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR id в пути не является uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - receipts
+      x-roles:
+      - USER
+      - OPERATOR
+      - ADMIN
+      x-number: 21
+  /api/v1/users:
+    get:
+      summary: Список пользователей
+      description: 'если нет пользователей, то пустой массив. Доступ: OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: isBlocked
+        schema:
+          type: boolean
+          description: true — только заблокированные, false — только активные
+        description: true — только заблокированные, false — только активные
+        in: query
+      responses:
+        '200':
+          description: '— Список возвращён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор пользователя
+                          format: uuid
+                        email:
+                          type: string
+                          description: Email
+                        fullName:
+                          type: string
+                          description: ФИО
+                        role:
+                          type: string
+                          description: Всегда USER
+                        emailConfirmed:
+                          type: boolean
+                          description: Признак подтверждения email
+                        isBlocked:
+                          type: boolean
+                          description: Признак блокировки
+                        createdAt:
+                          type: string
+                          description: Дата регистрации
+                          format: date-time
+                      required:
+                      - id
+                      - email
+                      - fullName
+                      - role
+                      - emailConfirmed
+                      - isBlocked
+                      - createdAt
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR isBlocked не true и не false. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость и Пользователь. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - users
+      x-roles:
+      - OPERATOR
+      - ADMIN
+      x-number: 23
+  /api/v1/users/{id}:
+    get:
+      summary: Один пользователь
+      description: 'если нет пользователя, то пустой объект. Доступ: OPERATOR, ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Пользователь или пустой объект. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор пользователя
+                          format: uuid
+                        email:
+                          type: string
+                          description: Email
+                        fullName:
+                          type: string
+                          description: ФИО
+                        role:
+                          type: string
+                          description: Всегда USER
+                        emailConfirmed:
+                          type: boolean
+                          description: Признак подтверждения email
+                        isBlocked:
+                          type: boolean
+                          description: Признак блокировки
+                        createdAt:
+                          type: string
+                          description: Дата регистрации
+                          format: date-time
+                      required:
+                      - id
+                      - email
+                      - fullName
+                      - role
+                      - emailConfirmed
+                      - isBlocked
+                      - createdAt
+                      additionalProperties: false
+                    - type: object
+                      properties: {}
+                      required: []
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR id в пути не является uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость и Пользователь. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - users
+      x-roles:
+      - OPERATOR
+      - ADMIN
+      x-number: 24
+    patch:
+      summary: Редактирование пользователя
+      description: 'можно менять ФИО и статус учётной записи (активна/заблокирована),
+        отправлять только необходимые поля, успешно или ошибка. Доступ: OPERATOR,
+        ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Данные изменены. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор пользователя
+                        format: uuid
+                      email:
+                        type: string
+                        description: Email
+                      fullName:
+                        type: string
+                        description: ФИО
+                      role:
+                        type: string
+                        description: Всегда USER
+                      emailConfirmed:
+                        type: boolean
+                        description: Признак подтверждения email
+                      isBlocked:
+                        type: boolean
+                        description: Признак блокировки
+                      createdAt:
+                        type: string
+                        description: Дата регистрации
+                        format: date-time
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+                    - emailConfirmed
+                    - isBlocked
+                    - createdAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Пустое тело или неверные поля. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость и Пользователь. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'ACCOUNT_NOT_FOUND Учётки нет или она не роли USER. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - users
+      x-roles:
+      - OPERATOR
+      - ADMIN
+      x-number: 25
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                  description: От 1 до 200 символов
+                  minLength: 1
+                  maxLength: 200
+                  pattern: \S
+                isBlocked:
+                  type: boolean
+                  description: true — заблокировать, false — разблокировать
+              required: []
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/operators:
+    get:
+      summary: Список Операторов
+      description: 'если нет Операторов, то пустой массив. Доступ: ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '200':
+          description: '— Список возвращён. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор Оператора
+                          format: uuid
+                        email:
+                          type: string
+                          description: Email
+                        fullName:
+                          type: string
+                          description: ФИО
+                        role:
+                          type: string
+                          description: Всегда OPERATOR
+                        emailConfirmed:
+                          type: boolean
+                          description: Признак подтверждения email
+                        isBlocked:
+                          type: boolean
+                          description: Признак блокировки
+                        createdAt:
+                          type: string
+                          description: Дата регистрации
+                          format: date-time
+                      required:
+                      - id
+                      - email
+                      - fullName
+                      - role
+                      - emailConfirmed
+                      - isBlocked
+                      - createdAt
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость, Пользователь и Оператор. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: 'VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - operators
+      x-roles:
+      - ADMIN
+      x-number: 26
+    post:
+      summary: Создание Оператора
+      description: 'успешно или ошибка. Доступ: ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      responses:
+        '201':
+          description: '— Оператор создан. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор Оператора
+                        format: uuid
+                      email:
+                        type: string
+                        description: Email
+                      fullName:
+                        type: string
+                        description: ФИО
+                      role:
+                        type: string
+                        description: Всегда OPERATOR
+                      emailConfirmed:
+                        type: boolean
+                        description: Признак подтверждения email
+                      isBlocked:
+                        type: boolean
+                        description: Признак блокировки
+                      createdAt:
+                        type: string
+                        description: Дата регистрации
+                        format: date-time
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+                    - emailConfirmed
+                    - isBlocked
+                    - createdAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Неверный email, слабый пароль, пустое ФИО.
+            VALIDATION_ERROR Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость, Пользователь и Оператор. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'EMAIL_ALREADY_EXISTS Email уже занят. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - operators
+      x-roles:
+      - ADMIN
+      x-number: 28
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Email, до 320 символов, нижний регистр
+                  maxLength: 320
+                  pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+                password:
+                  type: string
+                  description: От 8 до 128 символов, минимум одна буква и одна цифра
+                  minLength: 8
+                  maxLength: 128
+                  pattern: ^(?=.*[a-zA-Zа-яА-ЯёЁ])(?=.*[0-9])
+                fullName:
+                  type: string
+                  description: ФИО, от 1 до 200 символов
+                  minLength: 1
+                  maxLength: 200
+                  pattern: \S
+              required:
+              - email
+              - password
+              - fullName
+              additionalProperties: false
+              minProperties: 1
+  /api/v1/operators/{id}:
+    get:
+      summary: Один Оператор
+      description: 'если нет Оператора, то пустой объект. Доступ: ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Оператор или пустой объект. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор Оператора
+                          format: uuid
+                        email:
+                          type: string
+                          description: Email
+                        fullName:
+                          type: string
+                          description: ФИО
+                        role:
+                          type: string
+                          description: Всегда OPERATOR
+                        emailConfirmed:
+                          type: boolean
+                          description: Признак подтверждения email
+                        isBlocked:
+                          type: boolean
+                          description: Признак блокировки
+                        createdAt:
+                          type: string
+                          description: Дата регистрации
+                          format: date-time
+                      required:
+                      - id
+                      - email
+                      - fullName
+                      - role
+                      - emailConfirmed
+                      - isBlocked
+                      - createdAt
+                      additionalProperties: false
+                    - type: object
+                      properties: {}
+                      required: []
+                      additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR id в пути не является uuid. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость, Пользователь и Оператор. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - operators
+      x-roles:
+      - ADMIN
+      x-number: 27
+    patch:
+      summary: Редактирование Оператора (+ блокировка)
+      description: 'можно отправлять на редактирование только необходимые поля, успешно
+        или ошибка. Доступ: ADMIN'
+      parameters:
+      - name: X-User-Id
+        schema:
+          type: string
+          format: uuid
+        description: ID вошедшей учётной записи
+        required: true
+        in: header
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        description: Идентификатор записи
+        in: path
+      responses:
+        '200':
+          description: '— Данные изменены. '
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор Оператора
+                        format: uuid
+                      email:
+                        type: string
+                        description: Email
+                      fullName:
+                        type: string
+                        description: ФИО
+                      role:
+                        type: string
+                        description: Всегда OPERATOR
+                      emailConfirmed:
+                        type: boolean
+                        description: Признак подтверждения email
+                      isBlocked:
+                        type: boolean
+                        description: Признак блокировки
+                      createdAt:
+                        type: string
+                        description: Дата регистрации
+                        format: date-time
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+                    - emailConfirmed
+                    - isBlocked
+                    - createdAt
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 'VALIDATION_ERROR Пустое тело или неверные поля. VALIDATION_ERROR
+            Ошибка параметров. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'UNAUTHORIZED Нет заголовка, учётки нет или вход не выполнен.
+            UNAUTHORIZED Неверный заголовок. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'FORBIDDEN Метод недоступен роли Гость, Пользователь и Оператор. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'ACCOUNT_NOT_FOUND Учётки нет или она не роли OPERATOR. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'EMAIL_ALREADY_EXISTS Новый email уже занят. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 'TOO_MANY_REQUESTS Лимит запросов. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'INTERNAL_ERROR Внутренняя ошибка. '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - operators
+      x-roles:
+      - ADMIN
+      x-number: 29
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Новый email, уникальный
+                  maxLength: 320
+                  pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+                password:
+                  type: string
+                  description: Новый пароль, правила как при создании
+                  minLength: 8
+                  maxLength: 128
+                  pattern: ^(?=.*[a-zA-Zа-яА-ЯёЁ])(?=.*[0-9])
+                fullName:
+                  type: string
+                  description: От 1 до 200 символов
+                  minLength: 1
+                  maxLength: 200
+                  pattern: \S
+                isBlocked:
+                  type: boolean
+                  description: true — заблокировать, false — разблокировать
+              required: []
+              additionalProperties: false
+              minProperties: 1
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Код ошибки
+            message:
+              type: string
+              description: Причина отказа
+            details:
+              type: array
+              description: Ошибки полей
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - field
+                - message
+                additionalProperties: false
+          required:
+          - code
+          - message
+          - details
+          additionalProperties: false
+      required:
+      - error
+      additionalProperties: false

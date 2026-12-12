@@ -30,3 +30,6 @@ def invert_bits(request: InvertRequest) -> InvertResponse:
     decimal = str(int(inverted, 2))
     print(f"Инвертированная строка: {inverted}\nДесятичное значение: {decimal}", flush=True)
     return InvertResponse(data=Inversion(inverted_bits=inverted, decimal=decimal))
+
+from api import install
+install(app)
